@@ -1,22 +1,113 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PayFlow – Smart Finance</title>
-  <meta name="description" content="PayFlow – your modern fintech companion for effortless payments, transfers and financial tracking."/>
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="style.css"/>
+  <meta name="description"
+    content="PayFlow – your modern fintech companion for effortless payments, transfers and financial tracking." />
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      deleteDoc,
+      doc,
+      query,
+      where,
+      orderBy,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA1hG_2QkgC7ShUneEGMOEm7OXSZEcj0Sg",
+      authDomain: "appfirebase-2dd0e.firebaseapp.com",
+      projectId: "appfirebase-2dd0e",
+      storageBucket: "appfirebase-2dd0e.firebasestorage.app",
+      messagingSenderId: "883713780054",
+      appId: "1:883713780054:web:836f44f71cd7bf5b8ccef7",
+      measurementId: "G-51F84RZNG8"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // === REGISTRACE ===
+    window.fbRegister = function (email, password) {
+      return createUserWithEmailAndPassword(auth, email, password);
+    };
+
+    // === LOGIN ===
+    window.fbLogin = function (email, password) {
+      return signInWithEmailAndPassword(auth, email, password);
+    };
+
+    // === ODHLÁŠENÍ ===
+    window.fbLogout = function () {
+      return signOut(auth);
+    };
+
+    // === PŘIDÁNÍ POZNÁMKY ===
+    window.fbAddNote = function (text) {
+      return addDoc(collection(db, "notes"), {
+        text: text,
+        userId: auth.currentUser.uid,
+        createdAt: serverTimestamp()
+      });
+    };
+
+    // === SMAZÁNÍ POZNÁMKY ===
+    window.fbDeleteNote = function (noteId) {
+      return deleteDoc(doc(db, "notes", noteId));
+    };
+
+    // === REAL-TIME LISTENER NA POZNÁMKY AKTUÁLNÍHO UŽIVATELE ===
+    // Vrací unsubscribe funkci
+    window.fbListenNotes = function (uid, callback) {
+      const q = query(
+        collection(db, "notes"),
+        where("userId", "==", uid),
+        orderBy("createdAt", "desc")
+      );
+      return onSnapshot(q, (snapshot) => {
+        const notes = [];
+        snapshot.forEach((d) => {
+          notes.push({ id: d.id, ...d.data() });
+        });
+        callback(notes);
+      });
+    };
+
+    // === AUTH STATE OBSERVER ===
+    window.fbOnAuthStateChanged = function (callback) {
+      return onAuthStateChanged(auth, callback);
+    };
+
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
 </head>
+
 <body>
   <div class="app-frame">
 
     <!-- ====== SCREEN 1: ONBOARDING ====== -->
     <section id="screen-onboarding" class="screen active">
       <div class="onboarding-hero">
-        <!-- Stylised illustration via CSS -->
         <div class="hero-illustration">
           <div class="hero-phone">
             <div class="hero-phone-screen">
@@ -33,21 +124,16 @@
         </div>
       </div>
       <div class="onboarding-content">
-        <h1 class="onboarding-title">Easy way to manage<br/>your <span class="text-accent">finances</span></h1>
-        <p class="onboarding-desc">Track your spending, set budgets and reach your financial goals — all in one beautiful app.</p>
-        <div class="dots">
-          <span class="dot active"></span>
-          <span class="dot"></span>
-          <span class="dot"></span>
-        </div>
+        <h1 class="onboarding-title">Easy way to manage<br />your <span class="text-accent">finances</span></h1>
+        <p class="onboarding-desc">Track your spending, set budgets and reach your financial goals — all in one
+          beautiful app.</p>
+        <div class="dots"><span class="dot active"></span><span class="dot"></span><span class="dot"></span></div>
         <button class="btn-primary" id="btn-onboarding-next">Next</button>
       </div>
     </section>
 
     <!-- ====== SCREEN 2: DASHBOARD ====== -->
     <section id="screen-dashboard" class="screen">
-
-      <!-- Header -->
       <header class="dash-header">
         <div class="dash-user">
           <div class="avatar" id="dash-avatar">E</div>
@@ -56,13 +142,15 @@
             <h2 class="user-name">Edita</h2>
           </div>
         </div>
-        <button class="icon-btn" aria-label="Notifications" id="btn-notif">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <button class="icon-btn" aria-label="Notifications" data-screen="screen-notifications">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
           <span class="notif-badge"></span>
         </button>
       </header>
-
-      <!-- Balance -->
       <div class="balance-section">
         <p class="balance-label">Total Balance</p>
         <h1 class="balance-amount">$12,480<span class="balance-cents">.50</span></h1>
@@ -70,9 +158,13 @@
 
       <!-- Payment Card -->
       <div class="payment-card">
-        <div class="card-top">
-          <span class="card-type">PayFlow</span>
-          <svg class="card-chip" width="32" height="24" viewBox="0 0 32 24"><rect x="1" y="1" width="30" height="22" rx="4" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/><line x1="1" y1="12" x2="31" y2="12" stroke="rgba(255,255,255,.35)" stroke-width="1"/><line x1="16" y1="1" x2="16" y2="23" stroke="rgba(255,255,255,.35)" stroke-width="1"/></svg>
+        <div class="card-top"><span class="card-type">PayFlow</span>
+          <svg class="card-chip" width="32" height="24" viewBox="0 0 32 24">
+            <rect x="1" y="1" width="30" height="22" rx="4" fill="none" stroke="rgba(255,255,255,.5)"
+              stroke-width="1.5" />
+            <line x1="1" y1="12" x2="31" y2="12" stroke="rgba(255,255,255,.35)" stroke-width="1" />
+            <line x1="16" y1="1" x2="16" y2="23" stroke="rgba(255,255,255,.35)" stroke-width="1" />
+          </svg>
         </div>
         <p class="card-number">•••• •••• •••• 4829</p>
         <div class="card-bottom">
@@ -83,30 +175,27 @@
 
       <!-- Quick Actions -->
       <div class="quick-actions">
-        <button class="action-btn" id="btn-topup">
-          <span class="action-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          </span>
-          <span>Top Up</span>
-        </button>
-        <button class="action-btn" id="btn-send">
-          <span class="action-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-          </span>
-          <span>Send</span>
-        </button>
-        <button class="action-btn" id="btn-request">
-          <span class="action-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-          </span>
-          <span>Invest</span>
-        </button>
-        <button class="action-btn" id="btn-more">
-          <span class="action-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
-          </span>
-          <span>More</span>
-        </button>
+        <button class="action-btn" data-screen="screen-payments"><span class="action-icon"><svg width="22" height="22"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="22" y1="2" x2="11" y2="13" />
+              <polygon points="22 2 15 22 11 13 2 9 22 2" />
+            </svg></span><span>Send</span></button>
+        <button class="action-btn" data-screen="screen-payments"><span class="action-icon"><svg width="22" height="22"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg></span><span>Top Up</span></button>
+        <button class="action-btn" data-screen="screen-analytics"><span class="action-icon"><svg width="22" height="22"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+              <polyline points="17 6 23 6 23 12" />
+            </svg></span><span>Analytics</span></button>
+        <button class="action-btn" data-screen="screen-budgets"><span class="action-icon"><svg width="22" height="22"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 6v6l4 2" />
+            </svg></span><span>Budget</span></button>
       </div>
 
       <!-- Connect Card Banner -->
@@ -114,77 +203,42 @@
         <div>
           <h3>Connect Your Card</h3>
           <p>Link your bank card for instant transfers</p>
-        </div>
-        <button class="btn-small">Connect</button>
+        </div><button class="btn-small">Connect</button>
       </div>
 
       <!-- Quick Send -->
       <div class="section-header">
-        <h3>Quick Send</h3>
-        <a href="#" class="see-all">See all</a>
+        <h3>Quick Send</h3><a href="#" class="see-all">See all</a>
       </div>
       <div class="quick-send-row">
-        <button class="quick-send-item add-new">
-          <span class="qs-avatar add">+</span>
-          <span class="qs-name">Add</span>
-        </button>
-        <button class="quick-send-item">
-          <span class="qs-avatar" style="background:#FFD6E0;">A</span>
-          <span class="qs-name">Anna</span>
-        </button>
-        <button class="quick-send-item">
-          <span class="qs-avatar" style="background:#D0F0C0;">M</span>
-          <span class="qs-name">Martin</span>
-        </button>
-        <button class="quick-send-item">
-          <span class="qs-avatar" style="background:#D6E4FF;">J</span>
-          <span class="qs-name">Julia</span>
-        </button>
-        <button class="quick-send-item">
-          <span class="qs-avatar" style="background:#FFF3CD;">P</span>
-          <span class="qs-name">Peter</span>
-        </button>
+        <button class="quick-send-item add-new"><span class="qs-avatar add">+</span><span
+            class="qs-name">Add</span></button>
+        <button class="quick-send-item"><span class="qs-avatar" style="background:#FFD6E0;">A</span><span
+            class="qs-name">Anna</span></button>
+        <button class="quick-send-item"><span class="qs-avatar" style="background:#D0F0C0;">M</span><span
+            class="qs-name">Martin</span></button>
+        <button class="quick-send-item"><span class="qs-avatar" style="background:#D6E4FF;">J</span><span
+            class="qs-name">Julia</span></button>
+        <button class="quick-send-item"><span class="qs-avatar" style="background:#FFF3CD;">P</span><span
+            class="qs-name">Peter</span></button>
       </div>
 
-      <!-- Bottom Nav -->
-      <nav class="bottom-nav">
-        <button class="nav-item active" data-screen="screen-dashboard">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-          <span>Home</span>
-        </button>
-        <button class="nav-item" data-screen="screen-transactions">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          <span>Transactions</span>
-        </button>
-        <button class="nav-item nav-qr" aria-label="Scan QR">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="3" height="3"/><line x1="21" y1="14" x2="21" y2="21"/><line x1="14" y1="21" x2="21" y2="21"/></svg>
-        </button>
-        <button class="nav-item" data-screen="screen-dashboard">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-          <span>Cards</span>
-        </button>
-        <button class="nav-item" data-screen="screen-dashboard">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          <span>Profile</span>
-        </button>
-      </nav>
+      <nav class="bottom-nav" id="nav-dashboard"></nav>
     </section>
 
     <!-- ====== SCREEN 3: TRANSACTIONS ====== -->
     <section id="screen-transactions" class="screen">
-
-      <header class="trans-header">
-        <button class="icon-btn back-btn" id="btn-back-trans" aria-label="Back">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-        </button>
+      <header class="sub-header"><button class="icon-btn back-btn" data-back="screen-dashboard"><svg width="22"
+            height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg></button>
         <h2>Transactions</h2>
-        <div class="filter-pill" id="filter-toggle">
-          <span>Monthly</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-        </div>
+        <div class="filter-pill" id="filter-toggle"><span>Monthly</span><svg width="14" height="14" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <polyline points="6 9 12 15 18 9" />
+          </svg></div>
       </header>
-
-      <!-- Income / Spending Card -->
       <div class="income-card">
         <div class="income-col">
           <p class="income-label">Total Income</p>
@@ -196,139 +250,544 @@
           <h2 class="spending-amount">$4,180</h2>
         </div>
       </div>
-
-      <!-- Bar Chart -->
       <div class="chart-container">
         <div class="chart-bar-group">
           <div class="chart-col">
-            <div class="bar-wrapper"><div class="bar income" style="height:60%"></div><div class="bar expense" style="height:35%"></div></div>
-            <span class="bar-label">Mon</span>
+            <div class="bar-wrapper">
+              <div class="bar income" style="height:60%"></div>
+              <div class="bar expense" style="height:35%"></div>
+            </div><span class="bar-label">Mon</span>
           </div>
           <div class="chart-col">
-            <div class="bar-wrapper"><div class="bar income" style="height:80%"></div><div class="bar expense" style="height:50%"></div></div>
-            <span class="bar-label">Tue</span>
+            <div class="bar-wrapper">
+              <div class="bar income" style="height:80%"></div>
+              <div class="bar expense" style="height:50%"></div>
+            </div><span class="bar-label">Tue</span>
           </div>
           <div class="chart-col">
-            <div class="bar-wrapper"><div class="bar income" style="height:45%"></div><div class="bar expense" style="height:70%"></div></div>
-            <span class="bar-label">Wed</span>
+            <div class="bar-wrapper">
+              <div class="bar income" style="height:45%"></div>
+              <div class="bar expense" style="height:70%"></div>
+            </div><span class="bar-label">Wed</span>
           </div>
           <div class="chart-col">
-            <div class="bar-wrapper"><div class="bar income" style="height:90%"></div><div class="bar expense" style="height:40%"></div></div>
-            <span class="bar-label">Thu</span>
+            <div class="bar-wrapper">
+              <div class="bar income" style="height:90%"></div>
+              <div class="bar expense" style="height:40%"></div>
+            </div><span class="bar-label">Thu</span>
           </div>
           <div class="chart-col today">
-            <div class="bar-wrapper"><div class="bar income" style="height:70%"></div><div class="bar expense" style="height:55%"></div></div>
-            <span class="bar-label">Fri</span>
+            <div class="bar-wrapper">
+              <div class="bar income" style="height:70%"></div>
+              <div class="bar expense" style="height:55%"></div>
+            </div><span class="bar-label">Fri</span>
           </div>
           <div class="chart-col">
-            <div class="bar-wrapper"><div class="bar income" style="height:50%"></div><div class="bar expense" style="height:30%"></div></div>
-            <span class="bar-label">Sat</span>
+            <div class="bar-wrapper">
+              <div class="bar income" style="height:50%"></div>
+              <div class="bar expense" style="height:30%"></div>
+            </div><span class="bar-label">Sat</span>
           </div>
           <div class="chart-col">
-            <div class="bar-wrapper"><div class="bar income" style="height:40%"></div><div class="bar expense" style="height:20%"></div></div>
-            <span class="bar-label">Sun</span>
+            <div class="bar-wrapper">
+              <div class="bar income" style="height:40%"></div>
+              <div class="bar expense" style="height:20%"></div>
+            </div><span class="bar-label">Sun</span>
           </div>
         </div>
-        <div class="chart-legend">
-          <span class="legend-item"><span class="legend-dot income"></span>Income</span>
-          <span class="legend-item"><span class="legend-dot expense"></span>Expense</span>
-        </div>
+        <div class="chart-legend"><span class="legend-item"><span class="legend-dot income"></span>Income</span><span
+            class="legend-item"><span class="legend-dot expense"></span>Expense</span></div>
       </div>
-
-      <!-- Transaction List -->
       <div class="section-header">
-        <h3>Recent</h3>
-        <a href="#" class="see-all">See all</a>
+        <h3>Recent</h3><a href="#" class="see-all">See all</a>
       </div>
       <ul class="transaction-list">
         <li class="transaction-item">
-          <div class="tx-icon" style="background:#E8F5E9;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-          </div>
-          <div class="tx-info">
-            <span class="tx-name">Salary</span>
-            <span class="tx-date">Feb 1 · Income</span>
-          </div>
-          <span class="tx-amount income">+$5,200.00</span>
+          <div class="tx-icon" style="background:#E8F5E9;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="#4CAF50" stroke-width="2" stroke-linecap="round">
+              <rect x="2" y="7" width="20" height="14" rx="2" />
+              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+            </svg></div>
+          <div class="tx-info"><span class="tx-name">Salary</span><span class="tx-date">Feb 1 · Income</span></div><span
+            class="tx-amount income">+$5,200.00</span>
         </li>
         <li class="transaction-item">
-          <div class="tx-icon" style="background:#FFF3E0;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF9800" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-          </div>
-          <div class="tx-info">
-            <span class="tx-name">Amazon</span>
-            <span class="tx-date">Feb 3 · Shopping</span>
-          </div>
+          <div class="tx-icon" style="background:#FFF3E0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="#FF9800" stroke-width="2" stroke-linecap="round">
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <path d="M16 10a4 4 0 0 1-8 0" />
+            </svg></div>
+          <div class="tx-info"><span class="tx-name">Amazon</span><span class="tx-date">Feb 3 · Shopping</span></div>
           <span class="tx-amount expense">-$84.50</span>
         </li>
         <li class="transaction-item">
-          <div class="tx-icon" style="background:#E3F2FD;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2196F3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
-          </div>
-          <div class="tx-info">
-            <span class="tx-name">Starbucks</span>
-            <span class="tx-date">Feb 4 · Food & Drink</span>
-          </div>
-          <span class="tx-amount expense">-$6.40</span>
+          <div class="tx-icon" style="background:#E3F2FD;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="#2196F3" stroke-width="2" stroke-linecap="round">
+              <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+              <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+            </svg></div>
+          <div class="tx-info"><span class="tx-name">Starbucks</span><span class="tx-date">Feb 4 · Food & Drink</span>
+          </div><span class="tx-amount expense">-$6.40</span>
         </li>
         <li class="transaction-item">
-          <div class="tx-icon" style="background:#E8F5E9;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          </div>
-          <div class="tx-info">
-            <span class="tx-name">Freelance Project</span>
-            <span class="tx-date">Feb 5 · Income</span>
-          </div>
-          <span class="tx-amount income">+$1,320.00</span>
+          <div class="tx-icon" style="background:#E8F5E9;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="#4CAF50" stroke-width="2" stroke-linecap="round">
+              <line x1="12" y1="1" x2="12" y2="23" />
+              <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+            </svg></div>
+          <div class="tx-info"><span class="tx-name">Freelance Project</span><span class="tx-date">Feb 5 · Income</span>
+          </div><span class="tx-amount income">+$1,320.00</span>
         </li>
         <li class="transaction-item">
-          <div class="tx-icon" style="background:#FCE4EC;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E91E63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-          </div>
-          <div class="tx-info">
-            <span class="tx-name">Netflix</span>
-            <span class="tx-date">Feb 6 · Subscription</span>
-          </div>
-          <span class="tx-amount expense">-$15.99</span>
+          <div class="tx-icon" style="background:#FCE4EC;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="#E91E63" stroke-width="2" stroke-linecap="round">
+              <rect x="1" y="4" width="22" height="16" rx="2" />
+              <line x1="1" y1="10" x2="23" y2="10" />
+            </svg></div>
+          <div class="tx-info"><span class="tx-name">Netflix</span><span class="tx-date">Feb 6 · Subscription</span>
+          </div><span class="tx-amount expense">-$15.99</span>
         </li>
         <li class="transaction-item">
-          <div class="tx-icon" style="background:#F3E5F5;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9C27B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-          </div>
-          <div class="tx-info">
-            <span class="tx-name">Rent Payment</span>
-            <span class="tx-date">Feb 7 · Housing</span>
-          </div>
-          <span class="tx-amount expense">-$1,200.00</span>
+          <div class="tx-icon" style="background:#F3E5F5;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+              stroke="#9C27B0" stroke-width="2" stroke-linecap="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              <polyline points="9 22 9 12 15 12 15 22" />
+            </svg></div>
+          <div class="tx-info"><span class="tx-name">Rent Payment</span><span class="tx-date">Feb 7 · Housing</span>
+          </div><span class="tx-amount expense">-$1,200.00</span>
         </li>
       </ul>
-
-      <!-- Bottom Nav (duplicate for this screen) -->
-      <nav class="bottom-nav">
-        <button class="nav-item" data-screen="screen-dashboard">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-          <span>Home</span>
-        </button>
-        <button class="nav-item active" data-screen="screen-transactions">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          <span>Transactions</span>
-        </button>
-        <button class="nav-item nav-qr" aria-label="Scan QR">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="3" height="3"/><line x1="21" y1="14" x2="21" y2="21"/><line x1="14" y1="21" x2="21" y2="21"/></svg>
-        </button>
-        <button class="nav-item" data-screen="screen-dashboard">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-          <span>Cards</span>
-        </button>
-        <button class="nav-item" data-screen="screen-dashboard">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          <span>Profile</span>
-        </button>
-      </nav>
+      <nav class="bottom-nav" id="nav-transactions"></nav>
     </section>
 
-  </div>
+    <!-- ====== SCREEN 4: PAYMENTS ====== -->
+    <section id="screen-payments" class="screen">
+      <header class="sub-header"><button class="icon-btn back-btn" data-back="screen-dashboard"><svg width="22"
+            height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg></button>
+        <h2>Payments</h2>
+        <div style="width:42px"></div>
+      </header>
 
+      <div class="pay-grid">
+        <button class="pay-card-btn">
+          <div class="pay-icon" style="background:#E8F9D4;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="#7CB342" stroke-width="2" stroke-linecap="round">
+              <line x1="22" y1="2" x2="11" y2="13" />
+              <polygon points="22 2 15 22 11 13 2 9 22 2" />
+            </svg></div><span>Instant Transfer</span>
+        </button>
+        <button class="pay-card-btn">
+          <div class="pay-icon" style="background:#E3F2FD;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="#2196F3" stroke-width="2" stroke-linecap="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            </svg></div><span>Bank Transfer</span>
+        </button>
+        <button class="pay-card-btn">
+          <div class="pay-icon" style="background:#FFF3E0;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="#FF9800" stroke-width="2" stroke-linecap="round">
+              <rect x="3" y="3" width="7" height="7" />
+              <rect x="14" y="3" width="7" height="7" />
+              <rect x="3" y="14" width="7" height="7" />
+              <rect x="14" y="14" width="3" height="3" />
+            </svg></div><span>QR Payment</span>
+        </button>
+        <button class="pay-card-btn">
+          <div class="pay-icon" style="background:#FCE4EC;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="#E91E63" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 6v6l4 2" />
+            </svg></div><span>Recurring</span>
+        </button>
+        <button class="pay-card-btn">
+          <div class="pay-icon" style="background:#F3E5F5;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="#9C27B0" stroke-width="2" stroke-linecap="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg></div><span>Scheduled</span>
+        </button>
+        <button class="pay-card-btn">
+          <div class="pay-icon" style="background:#FFF9C4;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="#F9A825" stroke-width="2" stroke-linecap="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg></div><span>Split Bill</span>
+        </button>
+        <button class="pay-card-btn">
+          <div class="pay-icon" style="background:#E0F7FA;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="#00ACC1" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="2" y1="12" x2="22" y2="12" />
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+            </svg></div><span>International</span>
+        </button>
+        <button class="pay-card-btn">
+          <div class="pay-icon" style="background:#E8F5E9;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+              stroke="#4CAF50" stroke-width="2" stroke-linecap="round">
+              <line x1="12" y1="1" x2="12" y2="23" />
+              <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+            </svg></div><span>Request</span>
+        </button>
+      </div>
+
+      <!-- Recent transfers -->
+      <div class="section-header" style="margin-top:8px;">
+        <h3>Recent Transfers</h3><a href="#" class="see-all">See all</a>
+      </div>
+      <ul class="transaction-list">
+        <li class="transaction-item">
+          <div class="tx-icon" style="background:#D0F0C0;"><span
+              style="font-weight:700;font-size:16px;color:#388E3C;">M</span></div>
+          <div class="tx-info"><span class="tx-name">To Martin</span><span class="tx-date">Instant · Today</span></div>
+          <span class="tx-amount expense">-$250.00</span>
+        </li>
+        <li class="transaction-item">
+          <div class="tx-icon" style="background:#FFD6E0;"><span
+              style="font-weight:700;font-size:16px;color:#C62828;">A</span></div>
+          <div class="tx-info"><span class="tx-name">From Anna</span><span class="tx-date">Split Bill · Yesterday</span>
+          </div><span class="tx-amount income">+$45.00</span>
+        </li>
+      </ul>
+      <nav class="bottom-nav" id="nav-payments"></nav>
+    </section>
+
+    <!-- ====== SCREEN 5: CARDS ====== -->
+    <section id="screen-cards" class="screen">
+      <header class="sub-header"><button class="icon-btn back-btn" data-back="screen-dashboard"><svg width="22"
+            height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg></button>
+        <h2>My Cards</h2>
+        <div style="width:42px"></div>
+      </header>
+
+      <!-- Main Card -->
+      <div class="payment-card" style="margin:8px 24px 16px;">
+        <div class="card-top"><span class="card-type">PayFlow</span><svg class="card-chip" width="32" height="24"
+            viewBox="0 0 32 24">
+            <rect x="1" y="1" width="30" height="22" rx="4" fill="none" stroke="rgba(255,255,255,.5)"
+              stroke-width="1.5" />
+          </svg></div>
+        <p class="card-number">•••• •••• •••• 4829</p>
+        <div class="card-bottom">
+          <div><span class="card-label">Card Holder</span><span class="card-value">Edita K.</span></div>
+          <div><span class="card-label">Expires</span><span class="card-value">09/28</span></div>
+        </div>
+      </div>
+
+      <!-- Card Controls -->
+      <div class="card-controls">
+        <button class="ctrl-btn" id="btn-freeze"><span class="ctrl-icon">❄️</span><span>Freeze Card</span></button>
+        <button class="ctrl-btn"><span class="ctrl-icon">⚙️</span><span>Set Limits</span></button>
+        <button class="ctrl-btn"><span class="ctrl-icon">🔒</span><span>PIN</span></button>
+      </div>
+
+      <!-- Virtual Card -->
+      <div class="section-header">
+        <h3>Virtual Cards</h3><a href="#" class="see-all">+ Create</a>
+      </div>
+      <div class="virtual-card">
+        <div class="vc-top"><span class="vc-label">Temporary Card</span><span class="vc-badge">Active</span></div>
+        <p class="vc-number">•••• 7312</p>
+        <div class="vc-info"><span>Single Use · Online Shopping</span><span class="vc-limit">Limit: $500</span></div>
+      </div>
+
+      <!-- Spending Limits -->
+      <div class="section-header">
+        <h3>Spending Limits</h3>
+      </div>
+      <div class="limit-row"><span class="limit-label">Daily</span>
+        <div class="limit-bar">
+          <div class="limit-fill" style="width:45%"></div>
+        </div><span class="limit-val">$450 / $1,000</span>
+      </div>
+      <div class="limit-row"><span class="limit-label">Online</span>
+        <div class="limit-bar">
+          <div class="limit-fill" style="width:30%"></div>
+        </div><span class="limit-val">$150 / $500</span>
+      </div>
+      <div class="limit-row"><span class="limit-label">Abroad</span>
+        <div class="limit-bar">
+          <div class="limit-fill" style="width:10%"></div>
+        </div><span class="limit-val">$50 / $500</span>
+      </div>
+
+      <nav class="bottom-nav" id="nav-cards"></nav>
+    </section>
+
+    <!-- ====== SCREEN 6: ANALYTICS ====== -->
+    <section id="screen-analytics" class="screen">
+      <header class="sub-header"><button class="icon-btn back-btn" data-back="screen-dashboard"><svg width="22"
+            height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg></button>
+        <h2>Analytics</h2><button class="icon-btn" id="btn-export">📄</button>
+      </header>
+
+      <!-- Cash Flow -->
+      <div class="analytics-card green-gradient">
+        <p class="ac-label">Monthly Cash Flow</p>
+        <h2 class="ac-amount">+$4,240</h2>
+        <p class="ac-sub">↑ 12% vs last month</p>
+      </div>
+
+      <!-- Category Breakdown as donut-like bars -->
+      <div class="section-header">
+        <h3>By Category</h3><a href="#" class="see-all">Feb 2026</a>
+      </div>
+      <div class="cat-list">
+        <div class="cat-item">
+          <div class="cat-icon" style="background:#FFF3E0;color:#FF9800;">🛍️</div>
+          <div class="cat-info"><span class="cat-name">Shopping</span>
+            <div class="cat-bar">
+              <div class="cat-fill" style="width:65%;background:#FF9800;"></div>
+            </div>
+          </div><span class="cat-val">$1,240</span>
+        </div>
+        <div class="cat-item">
+          <div class="cat-icon" style="background:#E3F2FD;color:#2196F3;">🍔</div>
+          <div class="cat-info"><span class="cat-name">Food & Drink</span>
+            <div class="cat-bar">
+              <div class="cat-fill" style="width:45%;background:#2196F3;"></div>
+            </div>
+          </div><span class="cat-val">$860</span>
+        </div>
+        <div class="cat-item">
+          <div class="cat-icon" style="background:#F3E5F5;color:#9C27B0;">🏠</div>
+          <div class="cat-info"><span class="cat-name">Housing</span>
+            <div class="cat-bar">
+              <div class="cat-fill" style="width:80%;background:#9C27B0;"></div>
+            </div>
+          </div><span class="cat-val">$1,600</span>
+        </div>
+        <div class="cat-item">
+          <div class="cat-icon" style="background:#FCE4EC;color:#E91E63;">🎬</div>
+          <div class="cat-info"><span class="cat-name">Entertainment</span>
+            <div class="cat-bar">
+              <div class="cat-fill" style="width:25%;background:#E91E63;"></div>
+            </div>
+          </div><span class="cat-val">$480</span>
+        </div>
+      </div>
+
+      <!-- Prediction -->
+      <div class="prediction-card">
+        <div class="pred-icon">🔮</div>
+        <div>
+          <h4>Balance Prediction</h4>
+          <p>By Feb 28 you'll have approx. <strong>$10,820</strong></p>
+        </div>
+      </div>
+
+      <nav class="bottom-nav" id="nav-analytics"></nav>
+    </section>
+
+    <!-- ====== SCREEN 7: BUDGETS & GOALS ====== -->
+    <section id="screen-budgets" class="screen">
+      <header class="sub-header"><button class="icon-btn back-btn" data-back="screen-dashboard"><svg width="22"
+            height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg></button>
+        <h2>Budget & Goals</h2>
+        <div style="width:42px"></div>
+      </header>
+
+      <!-- Monthly Budget -->
+      <div class="budget-overview">
+        <div class="bo-header"><span class="bo-label">Monthly Budget</span><span class="bo-amount">$3,500</span></div>
+        <div class="bo-bar">
+          <div class="bo-fill" style="width:62%"></div>
+        </div>
+        <div class="bo-footer"><span>$2,170 spent</span><span class="bo-remaining">$1,330 left</span></div>
+      </div>
+
+      <!-- Category Budgets -->
+      <div class="section-header">
+        <h3>Category Limits</h3><a href="#" class="see-all">Edit</a>
+      </div>
+      <div class="budget-cats">
+        <div class="bcat">
+          <div class="bcat-head"><span>🛍️ Shopping</span><span>$820 / $1,000</span></div>
+          <div class="bcat-bar">
+            <div class="bcat-fill" style="width:82%;background:#FF9800;"></div>
+          </div>
+        </div>
+        <div class="bcat">
+          <div class="bcat-head"><span>🍔 Food</span><span>$540 / $600</span></div>
+          <div class="bcat-bar">
+            <div class="bcat-fill exceeded" style="width:90%;background:#E91E63;"></div>
+          </div><span class="bcat-warn">⚠️ Almost exceeded!</span>
+        </div>
+        <div class="bcat">
+          <div class="bcat-head"><span>🎬 Fun</span><span>$180 / $400</span></div>
+          <div class="bcat-bar">
+            <div class="bcat-fill" style="width:45%;background:#9C27B0;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Savings Goals -->
+      <div class="section-header">
+        <h3>Savings Goals</h3><a href="#" class="see-all">+ Add</a>
+      </div>
+      <div class="goal-card">
+        <div class="goal-emoji">🏖️</div>
+        <div class="goal-info">
+          <h4>Vacation Fund</h4>
+          <div class="goal-bar">
+            <div class="goal-fill" style="width:68%"></div>
+          </div><span class="goal-nums">$2,720 / $4,000</span>
+        </div>
+      </div>
+      <div class="goal-card">
+        <div class="goal-emoji">💻</div>
+        <div class="goal-info">
+          <h4>New MacBook</h4>
+          <div class="goal-bar">
+            <div class="goal-fill" style="width:35%"></div>
+          </div><span class="goal-nums">$700 / $2,000</span>
+        </div>
+      </div>
+
+      <!-- Auto-save toggle -->
+      <div class="autosave-card">
+        <div>
+          <h4>Auto-Save 5%</h4>
+          <p>Automatically save 5% of every income</p>
+        </div><label class="toggle"><input type="checkbox" checked /><span class="slider"></span></label>
+      </div>
+
+      <nav class="bottom-nav" id="nav-budgets"></nav>
+    </section>
+
+    <!-- ====== SCREEN 8: NOTIFICATIONS ====== -->
+    <section id="screen-notifications" class="screen">
+      <header class="sub-header"><button class="icon-btn back-btn" data-back="screen-dashboard"><svg width="22"
+            height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg></button>
+        <h2>Notifications</h2>
+        <div style="width:42px"></div>
+      </header>
+
+      <div class="notif-list">
+        <div class="notif-item unread">
+          <div class="notif-ic" style="background:#E8F9D4;">💸</div>
+          <div class="notif-info">
+            <p class="notif-title">Payment Received</p>
+            <p class="notif-desc">Anna sent you $45.00</p><span class="notif-time">2 min ago</span>
+          </div>
+        </div>
+        <div class="notif-item unread">
+          <div class="notif-ic" style="background:#FCE4EC;">🚨</div>
+          <div class="notif-info">
+            <p class="notif-title">Suspicious Activity</p>
+            <p class="notif-desc">Unusual login from new device</p><span class="notif-time">15 min ago</span>
+          </div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-ic" style="background:#FFF3E0;">⚠️</div>
+          <div class="notif-info">
+            <p class="notif-title">Budget Alert</p>
+            <p class="notif-desc">Food budget 90% reached</p><span class="notif-time">1 hour ago</span>
+          </div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-ic" style="background:#E3F2FD;">📅</div>
+          <div class="notif-info">
+            <p class="notif-title">Scheduled Payment</p>
+            <p class="notif-desc">Rent due tomorrow — $1,200</p><span class="notif-time">3 hours ago</span>
+          </div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-ic" style="background:#F3E5F5;">📉</div>
+          <div class="notif-info">
+            <p class="notif-title">Low Balance</p>
+            <p class="notif-desc">Balance below $1,000 threshold</p><span class="notif-time">Yesterday</span>
+          </div>
+        </div>
+      </div>
+      <nav class="bottom-nav" id="nav-notif"></nav>
+    </section>
+
+    <!-- ====== SCREEN 9: PROFILE ====== -->
+    <section id="screen-profile" class="screen">
+      <header class="sub-header"><button class="icon-btn back-btn" data-back="screen-dashboard"><svg width="22"
+            height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg></button>
+        <h2>Profile</h2>
+        <div style="width:42px"></div>
+      </header>
+
+      <div class="profile-card">
+        <div class="avatar lg">E</div>
+        <h3>Edita Kolator</h3>
+        <p class="profile-email">edita@payflow.app</p>
+      </div>
+
+      <!-- Security Section -->
+      <div class="section-header">
+        <h3>Security</h3>
+      </div>
+      <div class="settings-list">
+        <div class="setting-item"><span>🔐 Biometric Login</span><label class="toggle"><input type="checkbox"
+              checked /><span class="slider"></span></label></div>
+        <div class="setting-item"><span>🔑 Two-Factor Auth</span><label class="toggle"><input type="checkbox"
+              checked /><span class="slider"></span></label></div>
+        <div class="setting-item clickable"><span>📜 Login History</span><span class="setting-arrow">›</span></div>
+        <div class="setting-item clickable"><span>🚫 Block Account</span><span class="setting-arrow"
+            style="color:#E91E63;">›</span></div>
+      </div>
+
+      <!-- Social -->
+      <div class="section-header">
+        <h3>Social & Sharing</h3>
+      </div>
+      <div class="settings-list">
+        <div class="setting-item clickable"><span>👫 Shared Account</span><span class="setting-arrow">›</span></div>
+        <div class="setting-item clickable"><span>💰 Joint Budget</span><span class="setting-arrow">›</span></div>
+        <div class="setting-item clickable"><span>🤝 Settlement History</span><span class="setting-arrow">›</span></div>
+        <div class="setting-item clickable"><span>✉️ Invite Friends</span><span class="setting-arrow">›</span></div>
+      </div>
+
+      <!-- Integrations -->
+      <div class="section-header">
+        <h3>Integrations</h3>
+      </div>
+      <div class="settings-list">
+        <div class="setting-item"><span> Apple Pay</span><label class="toggle"><input type="checkbox" /><span
+              class="slider"></span></label></div>
+        <div class="setting-item"><span>📱 Google Pay</span><label class="toggle"><input type="checkbox" checked /><span
+              class="slider"></span></label></div>
+        <div class="setting-item clickable"><span>🏦 External Banks</span><span class="setting-arrow">›</span></div>
+        <div class="setting-item clickable"><span>📈 Investment Account</span><span class="setting-arrow">›</span></div>
+        <div class="setting-item clickable"><span>🔗 API Access</span><span class="setting-arrow">›</span></div>
+      </div>
+
+      <button class="btn-logout">Log Out</button>
+      <nav class="bottom-nav" id="nav-profile"></nav>
+    </section>
+
+    <!-- ====== MODAL OVERLAY ====== -->
+    <div class="modal-overlay" id="modal-overlay">
+      <div class="modal-sheet" id="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-body" id="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- ====== TOAST ====== -->
+    <div class="toast" id="toast"></div>
+
+  </div>
   <script src="app.js"></script>
 </body>
+
 </html>
